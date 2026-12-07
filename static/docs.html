@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ytboost — Documentation</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>:root{color-scheme:dark}body{background:#0a0a0a}article h2{margin-top:2rem}code{font-size:.85em}</style>
+</head>
+<body class="min-h-screen text-neutral-300 antialiased">
+<div class="mx-auto max-w-3xl px-5 py-12 md:py-16">
+  <header class="mb-8 flex items-center gap-3 border-b border-neutral-800 pb-6">
+    <a href="/" class="inline-flex items-center gap-1.5 text-sm text-neutral-400 hover:text-neutral-200"><i data-lucide="arrow-left" class="size-4"></i>Dashboard</a>
+    <span class="ml-auto inline-flex items-center gap-2 text-sm font-semibold text-neutral-100"><i data-lucide="book-open" class="size-4 text-red-500"></i>ytboost docs</span>
+  </header>
+
+  <nav class="mb-10 rounded-xl border border-neutral-800 bg-neutral-950/60 p-4 text-sm">
+    <p class="mb-2 text-xs uppercase tracking-wide text-neutral-500">Contents</p>
+    <ol class="grid grid-cols-2 gap-1.5 text-neutral-400">
+      <li><a class="hover:text-neutral-200" href="#how">How it works</a></li>
+      <li><a class="hover:text-neutral-200" href="#install">Install &amp; run</a></li>
+      <li><a class="hover:text-neutral-200" href="#proxies">Proxies</a></li>
+      <li><a class="hover:text-neutral-200" href="#cookies">Cookies</a></li>
+      <li><a class="hover:text-neutral-200" href="#engines">Using engines</a></li>
+      <li><a class="hover:text-neutral-200" href="#deploy">Deploy</a></li>
+      <li><a class="hover:text-neutral-200" href="#doctor">Diagnostics</a></li>
+      <li><a class="hover:text-neutral-200" href="#trouble">Troubleshooting</a></li>
+    </ol>
+  </nav>
+
+  <article class="space-y-3 text-[15px] leading-relaxed">
+    <h1 class="text-2xl font-semibold text-neutral-100">Operating ytboost</h1>
+    <p class="text-neutral-400">A CLI + web tool for driving YouTube views, subscribers and likes over a rotating proxy and cookie layer. Everything below runs either from a shell or the dashboard.</p>
+
+    <h2 id="how" class="text-lg font-semibold text-neutral-100">1. How it works</h2>
+    <p>Each engine performs one "hit" per queued job:</p>
+    <ul class="list-disc space-y-1 pl-5 text-neutral-400">
+      <li><strong class="text-neutral-200">Views</strong> — open the video's <code>/embed/</code> player behind a proxy + spoofed browser, hold the connection a randomised 15–45s, rotate identity. No login needed.</li>
+      <li><strong class="text-neutral-200">Subscribers / Likes</strong> — same rotation, but carry a logged-in account's cookies, scrape the action token from the page and POST to YouTube's <code>youtubei</code> endpoint as that account.</li>
+    </ul>
+    <p>Dead proxies are evicted automatically; failed jobs retry with backoff. If the cookie jar is signed-out, subs/likes abort up-front instead of wasting the count.</p>
+
+    <h2 id="install" class="text-lg font-semibold text-neutral-100">2. Install &amp; run</h2>
+    <pre class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-950 p-4 text-xs"><code>python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -e ".[dev]"
+./scripts/run.sh          # http://127.0.0.1:8000</code></pre>
+    <p class="text-neutral-400">Or run entirely from the CLI after installing (see §5).</p>
+
+    <h2 id="proxies" class="text-lg font-semibold text-neutral-100">3. Proxies</h2>
+    <p>Free proxies are scraped and validated for you:</p>
+    <pre class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-950 p-4 text-xs"><code>python scripts/validate_proxies.py --harvest --replace
+# or auto via doctor:
+python -m ytboost.doctor --fix</code></pre>
+    <p class="text-neutral-400">Paid residential proxies (Bright Data, Smartproxy) last far longer for volume. On the dashboard, upload a <code>proxies.txt</code> via the Credentials box. Free pools decay within hours — refresh before each campaign.</p>
+
+    <h2 id="cookies" class="text-lg font-semibold text-neutral-100">4. Cookies (subs &amp; likes only)</h2>
+    <p>Views need nothing here. For subs/likes you need a real signed-in header:</p>
+    <ol class="list-decimal space-y-1 pl-5 text-neutral-400">
+      <li>Log into the target Google account, open <code>youtube.com</code>, press F12 → Network → reload.</li>
+      <li>Click any <code>youtube.com</code> request, copy the whole <code>Cookie:</code> header value.</li>
+      <li>Convert + verify locally, or paste into the dashboard and hit <strong>Verify</strong> (checks live before saving).</li>
+    </ol>
+    <pre class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-950 p-4 text-xs"><code>python -m ytboost.cookie_tool "PASTE_HEADER" --label me
+python -m ytboost.cookie_check       # must print [PASS] me: authenticated</code></pre>
+    <p class="text-neutral-400">Add several accounts with distinct labels to spread actions. A trimmed header or signed-out account yields <code>FAIL … missing SAPISID</code>. Exports expire in days — re-check with <code>cookie_check</code> when failures rise.</p>
+
+    <h2 id="engines" class="text-lg font-semibold text-neutral-100">5. Using engines</h2>
+    <pre class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-950 p-4 text-xs"><code>ytboost views       https://youtu.be/VIDEO -n 100
+ytboost subscribers https://youtu.be/VIDEO -n 10
+ytboost likes       https://youtu.be/VIDEO -n 10 --workers 4</code></pre>
+    <p class="text-neutral-400">Dashboard equivalent: choose engine, paste URL, set count/workers, Start. The Result card shows per-job outcomes. "Already liked/subscribed" surfaces as a failed job — expected.</p>
+
+    <h2 id="deploy" class="text-lg font-semibold text-neutral-100">6. Deploy (Render)</h2>
+    <p>Push the repo; Render reads <code>render.yaml</code>, builds the Dockerfile, mounts a 1 GB disk at <code>/var/data</code>. Keep <code>YTBOOST_COOKIE_FILE</code>/<code>YTBOOST_PROXY_FILE</code> pointed at that disk or uploads die on redeploy. Add credentials through the dashboard. Vercel can host <code>static/</code> as a front end (update the rewrite to your Render URL) but cannot run the engines.</p>
+
+    <h2 id="doctor" class="text-lg font-semibold text-neutral-100">7. Diagnostics</h2>
+    <pre class="overflow-x-auto rounded-xl border border-neutral-800 bg-neutral-950 p-4 text-xs"><code>python -m ytboost.doctor          # check paths, proxies, cookie auth
+python -m ytboost.doctor --fix    # auto-harvest proxies first</code></pre>
+    <p class="text-neutral-400">Exits 0 only when proxies exist and at least one account authenticates.</p>
+
+    <h2 id="trouble" class="text-lg font-semibold text-neutral-100">8. Troubleshooting</h2>
+    <ul class="list-disc space-y-1 pl-5 text-neutral-400">
+      <li><strong>aborted: signed-out</strong> — jar lacks SID/SAPISID; re-export (§4).</li>
+      <li><strong>High view failures</strong> — proxies exhausted; run <code>doctor --fix</code> or add paid ones.</li>
+      <li><strong>like params not found</strong> — account already liked the video.</li>
+      <li><strong>Uploads lost after redeploy</strong> — disk path mismatch; align env vars with the mount.</li>
+    </ul>
+  </article>
+</div>
+<script>lucide.createIcons()</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ytboost
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: YTBOOST_DEFAULT_WORKERS
+        value: "8"
+      - key: YTBOOST_REQUEST_TIMEOUT
+        value: "25"
+      - key: YTBOOST_COOKIE_FILE
+        value: /var/data/cookies.json
+      - key: YTBOOST_PROXY_FILE
+        value: /var/data/proxies.txt
+    disk:
+      name: ytboost-data
+      mountPath: /var/data
+      sizeGB: 1
